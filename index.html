@@ -2,48 +2,723 @@
 <html lang="ru">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>Repsy Mini App</title>
+  <title>GYM PLAN — фитнес-дневник</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+
+  <!-- Telegram Mini App SDK -->
+  <script src="https://telegram.org/js/telegram-web-app.js"></script>
+
   <style>
-    * { box-sizing: border-box; }
+    :root {
+      --bg-main: #000000;
+      --bg-screen: #050505;
+      --bg-card: #111111;
+      --bg-card-soft: #141414;
+      --bg-chip: #1c1c1c;
+
+      --text-primary: #ffffff;
+      --text-secondary: #a0a0a0;
+      --text-muted: #707070;
+
+      --accent-yellow: #ffd86f;
+      --accent-yellow-soft: #262011;
+
+      --radius-lg: 20px;
+      --radius-md: 14px;
+      --radius-pill: 999px;
+
+      --border-subtle: #252525;
+    }
+
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    html, body {
+      height: 100%;
+    }
+
     body {
-      font-family: system-ui, -apple-system, Segoe UI, Roboto, Arial, sans-serif;
-      display: flex; flex-direction: column; align-items: center; justify-content: center;
-      min-height: 100vh; margin: 0; background: #f5f5f5; padding: 24px;
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "SF Pro Text", sans-serif;
+      background: #000000;
+      color: var(--text-primary);
+      display: flex;
+      justify-content: center;
+      align-items: stretch;
+      -webkit-font-smoothing: antialiased;
     }
-    h1 { margin: 0 0 12px; font-size: 24px; }
-    #count { font-size: 64px; margin: 12px 0 20px; }
-    button {
-      font-size: 18px; padding: 12px 20px; border: 0; border-radius: 12px;
-      background: #4CAF50; color: #fff; cursor: pointer;
+
+    .app {
+      width: 100%;
+      max-width: 430px;
+      min-height: 100vh;
+      padding: 10px;
+      display: flex;
     }
-    button:active { transform: scale(0.98); }
+
+    .phone {
+      flex: 1;
+      border-radius: 32px;
+      background: var(--bg-screen);
+      box-shadow: 0 25px 60px rgba(0, 0, 0, 0.9);
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      border: 1px solid #1a1a1a;
+    }
+
+    .status-bar {
+      padding: 12px 18px 4px;
+      font-size: 11px;
+      color: var(--text-muted);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .header {
+      padding: 10px 18px 8px;
+    }
+
+    .header-title {
+      font-size: 20px;
+      font-weight: 700;
+      letter-spacing: 0.01em;
+    }
+
+    .hello-block {
+      margin-top: 8px;
+    }
+
+    .hello-line {
+      font-size: 32px;
+      font-weight: 700;
+      margin-bottom: 4px;
+    }
+
+    .hello-sub {
+      font-size: 14px;
+      color: var(--text-secondary);
+    }
+
+    .content {
+      flex: 1;
+      padding: 0 18px 10px;
+      overflow-y: auto;
+    }
+
+    .screen {
+      display: none;
+      padding-bottom: 18px;
+    }
+
+    .screen.active {
+      display: block;
+    }
+
+    .section-title {
+      font-size: 16px;
+      font-weight: 600;
+      margin-bottom: 10px;
+      margin-top: 8px;
+    }
+
+    .section-sub {
+      font-size: 13px;
+      color: var(--text-secondary);
+      margin-bottom: 12px;
+    }
+
     .card {
-      width: 100%; max-width: 360px; background: #fff; border-radius: 16px;
-      box-shadow: 0 6px 24px rgba(0,0,0,0.08); padding: 20px; text-align: center;
+      background: var(--bg-card);
+      border-radius: var(--radius-lg);
+      padding: 14px 16px;
+      margin-bottom: 12px;
+      border: 1px solid var(--border-subtle);
     }
-    .hint { color:#666; font-size: 12px; margin-top: 10px; }
+
+    .card-soft {
+      background: var(--bg-card-soft);
+    }
+
+    .card-title-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 8px;
+    }
+
+    .card-title {
+      font-size: 15px;
+      font-weight: 600;
+    }
+
+    .card-sub {
+      font-size: 13px;
+      color: var(--text-secondary);
+    }
+
+    .badge-yellow {
+      padding: 5px 10px;
+      border-radius: var(--radius-pill);
+      font-size: 11px;
+      background: var(--accent-yellow-soft);
+      color: var(--accent-yellow);
+    }
+
+    .btn-primary {
+      width: 100%;
+      margin-top: 16px;
+      padding: 13px 16px;
+      border-radius: var(--radius-lg);
+      border: none;
+      outline: none;
+      font-size: 16px;
+      font-weight: 600;
+      text-align: center;
+      background: #ffffff;
+      color: #000000;
+      cursor: pointer;
+      box-shadow: 0 16px 30px rgba(0, 0, 0, 0.9);
+      transition: transform 0.08s ease, box-shadow 0.12s ease, filter 0.12s ease;
+    }
+
+    .btn-primary:active {
+      transform: translateY(1px) scale(0.99);
+      box-shadow: 0 10px 20px rgba(0, 0, 0, 1);
+      filter: brightness(0.96);
+    }
+
+    .btn-ghost {
+      width: 100%;
+      margin-top: 10px;
+      padding: 11px 16px;
+      border-radius: var(--radius-lg);
+      border: 1px solid var(--border-subtle);
+      background: transparent;
+      font-size: 14px;
+      color: var(--text-secondary);
+      text-align: center;
+      cursor: pointer;
+    }
+
+    .exercise-list {
+      margin-top: 10px;
+      border-radius: var(--radius-md);
+      background: #101010;
+      border: 1px solid #222222;
+      padding: 10px 12px;
+    }
+
+    .exercise-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      padding: 6px 0;
+      border-bottom: 1px solid #1c1c1c;
+    }
+
+    .exercise-row:last-child {
+      border-bottom: none;
+    }
+
+    .exercise-left {
+      font-size: 13px;
+      font-weight: 500;
+    }
+
+    .exercise-sets {
+      font-size: 13px;
+      color: var(--text-secondary);
+      margin-top: 2px;
+    }
+
+    .exercise-right {
+      text-align: right;
+      font-size: 13px;
+      color: var(--text-secondary);
+    }
+
+    .day-strip {
+      display: flex;
+      justify-content: space-between;
+      margin-bottom: 14px;
+      margin-top: 8px;
+    }
+
+    .day-chip {
+      flex: 1;
+      text-align: center;
+      padding: 6px 0;
+      font-size: 11px;
+      color: var(--text-secondary);
+      border-radius: var(--radius-md);
+      background: var(--bg-chip);
+      margin: 0 2px;
+    }
+
+    .day-chip.active {
+      background: #f6d46b;
+      color: #000;
+      font-weight: 600;
+    }
+
+    .day-chip span {
+      display: block;
+      font-size: 9px;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      margin-bottom: 2px;
+    }
+
+    .chart-card {
+      background: var(--bg-card);
+      border-radius: var(--radius-lg);
+      padding: 14px 16px 12px;
+      border: 1px solid var(--border-subtle);
+      margin-bottom: 14px;
+    }
+
+    .chart-box {
+      margin-top: 8px;
+      height: 120px;
+      border-radius: 16px;
+      background:
+        linear-gradient(to bottom, rgba(255, 216, 111, 0.16), rgba(255, 216, 111, 0)),
+        #050505;
+      position: relative;
+      overflow: hidden;
+      border: 1px solid #262626;
+    }
+
+    .chart-line {
+      position: absolute;
+      inset: 0;
+      background: url("data:image/svg+xml,%3Csvg width='280' height='120' xmlns='http://www.w3.org/2000/svg'%3E%3Cpath d='M0 90 Q40 70 80 80 T160 50 T240 40 T320 55' fill='none' stroke='%23ffd86f' stroke-width='3' stroke-linecap='round'/%3E%3C/svg%3E")
+        center/cover no-repeat;
+      opacity: 0.95;
+    }
+
+    .chart-x {
+      position: absolute;
+      bottom: 6px;
+      left: 12px;
+      right: 12px;
+      display: flex;
+      justify-content: space-between;
+      font-size: 10px;
+      color: var(--text-muted);
+    }
+
+    .progress-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+
+    .progress-card {
+      background: var(--bg-card);
+      border-radius: var(--radius-md);
+      padding: 10px 12px;
+      border: 1px solid var(--border-subtle);
+    }
+
+    .progress-label {
+      font-size: 11px;
+      color: var(--text-secondary);
+      margin-bottom: 4px;
+    }
+
+    .progress-value {
+      font-size: 18px;
+      font-weight: 600;
+    }
+
+    .progress-delta {
+      font-size: 13px;
+      color: var(--accent-yellow);
+    }
+
+    .profile-top {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 16px;
+      margin-top: 4px;
+    }
+
+    .avatar {
+      width: 54px;
+      height: 54px;
+      border-radius: 50%;
+      background: #1a1a1a;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 22px;
+      font-weight: 600;
+    }
+
+    .profile-name {
+      font-size: 18px;
+      font-weight: 600;
+      margin-bottom: 2px;
+    }
+
+    .profile-sub {
+      font-size: 13px;
+      color: var(--text-secondary);
+    }
+
+    .menu-list {
+      margin-top: 8px;
+    }
+
+    .menu-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 12px 2px;
+      border-bottom: 1px solid #181818;
+      font-size: 14px;
+      color: var(--text-primary);
+    }
+
+    .menu-item:last-child {
+      border-bottom: none;
+    }
+
+    .menu-item span.icon {
+      margin-right: 10px;
+      font-size: 16px;
+    }
+
+    .menu-left {
+      display: flex;
+      align-items: center;
+    }
+
+    .chevron {
+      font-size: 14px;
+      color: var(--text-secondary);
+    }
+
+    .logout-card {
+      margin-top: 18px;
+    }
+
+    .btn-logout {
+      width: 100%;
+      padding: 13px 16px;
+      border-radius: var(--radius-lg);
+      background: #151515;
+      border: 1px solid #262626;
+      color: #ff6b6b;
+      font-size: 15px;
+      font-weight: 500;
+      cursor: pointer;
+    }
+
+    /* нижняя навигация */
+    .tabbar {
+      padding: 8px 18px 10px;
+      border-top: 1px solid #151515;
+      background: #050505;
+      display: flex;
+      justify-content: space-between;
+    }
+
+    .tab-item {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 2px;
+      padding: 6px 0;
+      font-size: 11px;
+      color: var(--text-muted);
+      cursor: pointer;
+    }
+
+    .tab-item span.icon {
+      font-size: 16px;
+    }
+
+    .tab-item.active {
+      color: #ffffff;
+      font-weight: 500;
+    }
+
+    @media (max-width: 400px) {
+      .phone { border-radius: 26px; }
+    }
   </style>
 </head>
 <body>
-  <div class="card">
-    <h1>Repsy Mini App</h1>
-    <div id="count">0</div>
-    <button id="inc">+1</button>
-    <div class="hint">Счётчик сохраняется локально (localStorage)</div>
+  <div class="app">
+    <div class="phone">
+      <div class="status-bar">
+        <div>9:41</div>
+        <div>● ● ●</div>
+      </div>
+
+      <header class="header">
+        <div class="header-title" id="headerTitle">Home</div>
+        <div class="hello-block" id="helloBlock">
+          <div class="hello-line" id="helloText">Hello, D</div>
+          <div class="hello-sub">Ready for a workout?</div>
+        </div>
+      </header>
+
+      <main class="content">
+        <!-- HOME -->
+        <section class="screen active" id="screen-home">
+          <button class="btn-primary" type="button">
+            Start workout
+          </button>
+
+          <div class="section-title" style="margin-top:18px;">Workout history</div>
+
+          <div class="card">
+            <div class="card-title">Upper Body</div>
+            <div class="card-sub" style="margin-bottom:8px;">Today</div>
+
+            <div class="exercise-list">
+              <div class="exercise-row">
+                <div class="exercise-left">Bench Press</div>
+                <div class="exercise-right">4 × 8</div>
+              </div>
+              <div class="exercise-row">
+                <div class="exercise-left">Bench Press</div>
+                <div class="exercise-right">4 × 10</div>
+              </div>
+              <div class="exercise-row">
+                <div class="exercise-left">Lat Pulldown</div>
+                <div class="exercise-right">4 × 10</div>
+              </div>
+              <div class="exercise-row">
+                <div class="exercise-left">Triceps Extension</div>
+                <div class="exercise-right">3 × 12</div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- LOG WORKOUT -->
+        <section class="screen" id="screen-log">
+          <div class="section-title" style="margin-top:4px;">Log Workout</div>
+          <div class="section-sub">Friday, Apr 19</div>
+
+          <div class="day-strip">
+            <div class="day-chip"><span>wd</span>17</div>
+            <div class="day-chip"><span>tu</span>18</div>
+            <div class="day-chip"><span>we</span>19</div>
+            <div class="day-chip active"><span>fr</span>10</div>
+            <div class="day-chip"><span>sa</span>20</div>
+          </div>
+
+          <div class="section-title">Exercises</div>
+
+          <div class="card card-soft">
+            <div class="card-title">Bench Press</div>
+            <div class="exercise-list">
+              <div class="exercise-row">
+                <div class="exercise-sets">4 × 8</div>
+                <div class="exercise-right">4 × 50 kg</div>
+              </div>
+            </div>
+          </div>
+
+          <div class="card card-soft">
+            <div class="card-title">Lat Pulldown</div>
+            <div class="exercise-list">
+              <div class="exercise-row">
+                <div class="exercise-sets">4 × 10</div>
+                <div class="exercise-right">60 kg</div>
+              </div>
+            </div>
+          </div>
+
+          <div class="card card-soft">
+            <div class="card-title">Triceps Extension</div>
+            <div class="exercise-list">
+              <div class="exercise-row">
+                <div class="exercise-sets">3 × 12</div>
+                <div class="exercise-right">35 kg</div>
+              </div>
+            </div>
+          </div>
+
+          <button class="btn-ghost" type="button">Add exercise</button>
+        </section>
+
+        <!-- PROGRESS -->
+        <section class="screen" id="screen-progress">
+          <div class="section-title" style="margin-top:4px;">Progress</div>
+
+          <div class="chart-card" style="margin-top:6px;">
+            <div class="card-title-row">
+              <div class="card-title">Weight</div>
+            </div>
+            <div class="chart-box">
+              <div class="chart-line"></div>
+              <div class="chart-x">
+                <span>Jan</span><span>Feb</span><span>Mar</span><span>Apr</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="progress-grid">
+            <div class="progress-card">
+              <div class="progress-label">Current weight</div>
+              <div class="progress-value">84 kg</div>
+            </div>
+            <div class="progress-card">
+              <div class="progress-label">Increase</div>
+              <div class="progress-delta">+6.2 kg</div>
+            </div>
+          </div>
+
+          <div class="card card-soft">
+            <div class="card-title-row">
+              <div>
+                <div class="card-title">1RM Bench Press</div>
+                <div class="card-sub">Personal best</div>
+              </div>
+              <div class="badge-yellow">92.5 kg</div>
+            </div>
+          </div>
+        </section>
+
+        <!-- PROFILE -->
+        <section class="screen" id="screen-profile">
+          <div class="section-title" style="margin-top:4px;">Profile</div>
+
+          <div class="profile-top">
+            <div class="avatar" id="avatarLetter">D</div>
+            <div>
+              <div class="profile-name" id="profileName">Alina Love</div>
+              <div class="profile-sub">GYM PLAN user</div>
+            </div>
+          </div>
+
+          <div class="card card-soft">
+            <div class="menu-list">
+              <div class="menu-item">
+                <div class="menu-left">
+                  <span class="icon">👥</span>
+                  <span>Friends</span>
+                </div>
+                <span class="chevron">›</span>
+              </div>
+              <div class="menu-item">
+                <div class="menu-left">
+                  <span class="icon">🏅</span>
+                  <span>Personal bests</span>
+                </div>
+                <span class="chevron">›</span>
+              </div>
+              <div class="menu-item">
+                <div class="menu-left">
+                  <span class="icon">⚙️</span>
+                  <span>Settings</span>
+                </div>
+                <span class="chevron">›</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="logout-card">
+            <button class="btn-logout" type="button">Log out</button>
+          </div>
+        </section>
+      </main>
+
+      <nav class="tabbar">
+        <div class="tab-item active" data-screen="home">
+          <span class="icon">🏠</span>
+          <span>Home</span>
+        </div>
+        <div class="tab-item" data-screen="log">
+          <span class="icon">📓</span>
+          <span>Log</span>
+        </div>
+        <div class="tab-item" data-screen="progress">
+          <span class="icon">📊</span>
+          <span>Progress</span>
+        </div>
+        <div class="tab-item" data-screen="profile">
+          <span class="icon">👤</span>
+          <span>Profile</span>
+        </div>
+      </nav>
+    </div>
   </div>
 
   <script>
-    // Мини-счётчик с сохранением
-    const el = document.getElementById('count');
-    const btn = document.getElementById('inc');
-    let count = Number(localStorage.getItem('repsy_count') || 0);
-    el.textContent = count;
-    btn.addEventListener('click', () => {
-      count += 1;
-      el.textContent = count;
-      localStorage.setItem('repsy_count', String(count));
+    const tg = window.Telegram && window.Telegram.WebApp ? window.Telegram.WebApp : null;
+
+    const headerTitleEl = document.getElementById("headerTitle");
+    const helloBlockEl  = document.getElementById("helloBlock");
+    const helloTextEl   = document.getElementById("helloText");
+    const profileNameEl = document.getElementById("profileName");
+    const avatarLetterEl = document.getElementById("avatarLetter");
+
+    if (tg) {
+      tg.ready();
+      tg.expand();
+
+      const user = tg.initDataUnsafe?.user;
+      if (user?.first_name) {
+        const fn = user.first_name;
+        const ln = user.last_name || "";
+        helloTextEl.textContent = `Hello, ${fn}`;
+        profileNameEl.textContent = `${fn} ${ln}`.trim();
+        avatarLetterEl.textContent = fn.charAt(0).toUpperCase();
+      }
+    }
+
+    const screens = {
+      home: document.getElementById("screen-home"),
+      log: document.getElementById("screen-log"),
+      progress: document.getElementById("screen-progress"),
+      profile: document.getElementById("screen-profile"),
+    };
+
+    const tabs = document.querySelectorAll(".tab-item");
+
+    function showScreen(name) {
+      Object.entries(screens).forEach(([key, el]) => {
+        el.classList.toggle("active", key === name);
+      });
+
+      tabs.forEach(tab => {
+        tab.classList.toggle("active", tab.dataset.screen === name);
+      });
+
+      if (name === "home") {
+        headerTitleEl.textContent = "Home";
+        helloBlockEl.style.display = "block";
+      } else if (name === "log") {
+        headerTitleEl.textContent = "Log Workout";
+        helloBlockEl.style.display = "none";
+      } else if (name === "progress") {
+        headerTitleEl.textContent = "Progress";
+        helloBlockEl.style.display = "none";
+      } else if (name === "profile") {
+        headerTitleEl.textContent = "Profile";
+        helloBlockEl.style.display = "none";
+      }
+    }
+
+    tabs.forEach(tab => {
+      tab.addEventListener("click", () => showScreen(tab.dataset.screen));
     });
+
+    showScreen("home");
   </script>
 </body>
 </html>
